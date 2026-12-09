@@ -84,4 +84,4 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "deploy@$SSH_HOST" "$GITHUB_SHA"
       - name: Check it answers
         # The repository variable APP_URL, once set for the real domain, replaces the test hostname
-        run: curl -fsS --retry 5 --retry-delay 5 -o /dev/null "${{ vars.APP_URL || 'https://miranda.137.74.42.255.sslip.io' }}/up"
+        run: curl -fsS --retry 5 --retry-delay 5 -o /dev/null "${{ vars.APP_URL || 'https://miranda.julianreyeslahoz.es' }}/up"
