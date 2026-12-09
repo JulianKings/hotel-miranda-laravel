@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Validation\Rule;
 
 class ActivityController extends Controller
 {
@@ -34,7 +35,7 @@ class ActivityController extends Controller
     public function store(Request $request)
     {
         $request->validateWithBag('createActivity', [
-            'type' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'string', Rule::in(Activity::TYPES)],
             'date' => ['required', 'date'],
             'notes' => ['required', 'string', 'max:255']
         ]);
@@ -74,7 +75,7 @@ class ActivityController extends Controller
     {
         //
         $request->validateWithBag('updateActivity',[
-            'type' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'string', Rule::in(Activity::TYPES)],
             'date' => ['required', 'date'],
             'notes' => ['required', 'string', 'max:255'],
             'satisfaction' => ['required', 'integer', 'max:10', 'min:0']

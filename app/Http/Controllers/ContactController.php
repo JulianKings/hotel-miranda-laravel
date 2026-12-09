@@ -5,21 +5,41 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Contact;
 use App\Mail\MailableContact;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use GuzzleHttp\Client;
 
 class ContactController extends Controller
 {
     public function index() {
-        $client = new Client();
-        $response = $client->request('GET', 'https://api.unsplash.com/photos/random?query=luxurious hotel', ['headers' => ['Authorization' => 'Client-ID ' . env('UNSPLASH_API_KEY')]]);
-        $data = json_decode($response->getBody()->getContents(), true);
-        $firstPhoto = $data['urls']['regular'];
-        if(!isset($firstPhoto)) {
-            $firstPhoto  = URL::to('/').'/assets/hotel.png';
+        return view('hotel.contact-page', ['photoUrl' => $this->photoUrl()]);
+    }
+
+    /**
+     * A random hotel photo from Unsplash, shared by every visitor for ten minutes (the demo API key allows 50 calls an
+     * hour); the local one when there's no key or Unsplash doesn't answer.
+     */
+    private function photoUrl(): string
+    {
+        $fallback = asset('assets/hotel.png');
+        $key = config('services.unsplash.key');
+        if (!$key) {
+            return $fallback;
         }
 
-        return view('hotel.contact-page', ['photoUrl' => $firstPhoto]);
+        return Cache::remember('contact.photo', now()->addMinutes(10), function () use ($key, $fallback) {
+            try {
+                $response = Http::timeout(4)
+                    ->withHeaders(['Authorization' => 'Client-ID '.$key])
+                    ->get('https://api.unsplash.com/photos/random', ['query' => 'luxurious hotel']);
+                $url = $response->successful() ? $response->json('urls.regular') : null;
+                return is_string($url) && str_starts_with($url, 'https://') ? $url : $fallback;
+            } catch (\Throwable $e) {
+                Log::warning('Unsplash photo unavailable: '.$e->getMessage());
+                return $fallback;
+            }
+        });
     }
 
     public function store(Request $request)

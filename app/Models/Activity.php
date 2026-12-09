@@ -10,6 +10,9 @@ class Activity extends Model
 {
     use HasFactory;
 
+    /** The values the activities.type column accepts */
+    public const TYPES = ['surf', 'windsurf', 'kayak', 'atv', 'hot air balloon'];
+
     protected $dates = ['date'];
 
     protected $fillable = [

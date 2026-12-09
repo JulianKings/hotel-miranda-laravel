@@ -43,4 +43,8 @@ return [
         'provider' => env('PAYMENT_PROVIDER'),
     ],
 
+    'unsplash' => [
+        'key' => env('UNSPLASH_API_KEY'),
+    ],
+
 ];

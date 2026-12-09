@@ -14,10 +14,13 @@ use App\Models\Payment;
 class RoomsController extends Controller
 {
     public function index(Request $request) {
-        $token = $request->input('_token', null);
         $roomList = [];
 
-        if($token != null) {
+        if($request->hasAny(['check_in', 'check_out'])) {
+            $request->validate([
+                'check_in' => ['nullable', 'date'],
+                'check_out' => ['nullable', 'date', 'after:check_in'],
+            ]);
             $checkin = $request->input('check_in', null);
             $checkout = $request->input('check_out', null);
 
@@ -43,6 +46,10 @@ class RoomsController extends Controller
 
     public function show(string $id, Request $request) {
         $roomData = Room::findOrFail($id);
+        $request->validate([
+            'check_in' => ['nullable', 'date'],
+            'check_out' => ['nullable', 'date', 'after:check_in'],
+        ]);
         $checkin = $request->input('check_in', null);
         $checkout = $request->input('check_out', null);
 
@@ -61,16 +68,26 @@ class RoomsController extends Controller
 
         $roomData = Room::findOrFail($id);
 
+        // The route requires a signed-in user; this stays as a second guard
         if(Auth::check()) {
             $request->validate([
                 'card_number' => ['required', 'string', 'regex:/^(?:4[0-9]{12}(?:[0-9]{3})?|[25][1-7][0-9]{14}|6(?:011|5[0-9][0-9])[0-9]{12}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|(?:2131|1800|35\d{3})\d{11})$/i', 'max:255'],
-                'card_month' => ['required', 'integer', 'max:12', 'min:0'],
+                'card_month' => ['required', 'integer', 'max:12', 'min:1'],
                 'card_year' => ['required', 'integer', 'max:'.(date('Y') + 30), 'min:'.date('Y')],
-                'card_key' => ['required', 'integer', 'max:99999'],
+                'card_key' => ['required', 'digits_between:3,4'],
                 'card_owner' => ['required', 'string', 'max:255'],
-                'check_in' => ['required', 'date'],
-                'check_out' => ['required', 'date'],
+                'check_in' => ['required', 'date', 'after_or_equal:today'],
+                'check_out' => ['required', 'date', 'after:check_in', 'before_or_equal:'.now()->addYears(2)->toDateString()],
             ]);
+
+            $nights = (int) Carbon::parse($request->input('check_in'))->startOfDay()
+                ->diffInDays(Carbon::parse($request->input('check_out'))->startOfDay());
+            if($nights < 1 || $nights > 60) {
+                return redirect()->back()->withInput()->withErrors(['check_out' => ['A stay is 1 to 60 nights.']]);
+            }
+            if($roomData->isUnavailable() || !$roomData->isAvailableOnInterval($request->input('check_in'), $request->input('check_out'))) {
+                return redirect()->back()->withInput()->withErrors(['general' => ['This room is not available on those dates.']]);
+            }
 
             $card = [
                 'card_number' => $request->input('card_number'),
@@ -82,11 +99,7 @@ class RoomsController extends Controller
                 'room_id' => $id
             ];
 
-            $checkinDate = strtotime($request->input('check_in')); // or your date as well
-            $checkoutDate = strtotime($request->input('check_out'));
-            $datediff = $checkoutDate - $checkinDate;
-
-            $price = $roomData->finalPriceCents() * round($datediff / (60 * 60 * 24));
+            $price = $roomData->finalPriceCents() * $nights;
 
             if($payment->tryPayment($card, $price)) {
                 $booking = Booking::create([

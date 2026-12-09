@@ -128,7 +128,6 @@
                 @endif
             @else
                 <form class="room-detail__calendar" method="get" action="{{ route('hotel.rooms.detail', $roomData->id) }}">
-                    @csrf
                     @method('get')
 
                     <p class="room-detail__calendar__title">Check Availability</p>
