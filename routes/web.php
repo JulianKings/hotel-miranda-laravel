@@ -15,9 +15,11 @@ Route::get('/about', [AboutController::class, 'index'])->name('hotel.about');
 Route::get('/offers', [RoomsController::class, 'offers'])->name('hotel.offers');
 Route::get('/rooms', [RoomsController::class, 'index'])->name('hotel.rooms');
 Route::get('/rooms/{id}', [RoomsController::class, 'show'])->name('hotel.rooms.detail');
-Route::post('/rooms/{id}', [RoomsController::class, 'storeBooking'])->name('hotel.rooms.details.send');
+Route::post('/rooms/{id}', [RoomsController::class, 'storeBooking'])
+    ->middleware(['auth', 'throttle:10,1'])->name('hotel.rooms.details.send');
 Route::get('/contact', [ContactController::class, 'index'])->name('hotel.contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('hotel.contact.store');
+// Each message also emails the address it was given: kept low so the form can't be used to flood an inbox
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('hotel.contact.store');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -30,10 +32,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/activities', [ActivityController::class, 'index'])->name('activities.index');
     Route::get('/activities/add', [ActivityController::class, 'create'])->name('activities.create');
-    Route::post('/activities/add', [ActivityController::class, 'store'])->name('activities.store');
     Route::get('/activities/edit/{id}', [ActivityController::class, 'edit'])->name('activities.edit');
-    Route::put('/activities/edit/{id}', [ActivityController::class, 'update'])->name('activities.update');
-    Route::delete('/activities/delete/{id}', [ActivityController::class, 'destroy'])->name('activities.destroy');
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('/activities/add', [ActivityController::class, 'store'])->name('activities.store');
+        Route::put('/activities/edit/{id}', [ActivityController::class, 'update'])->name('activities.update');
+        Route::delete('/activities/delete/{id}', [ActivityController::class, 'destroy'])->name('activities.destroy');
+    });
 
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
 });

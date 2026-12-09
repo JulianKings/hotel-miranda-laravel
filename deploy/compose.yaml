@@ -1,15 +1,14 @@
 # Hotel Miranda on the shared VPS: the app and its own MariaDB, on a private network. Only the app is also on
 # edge_miranda, where the server's reverse proxy reaches it. Nothing publishes a port. See deploy/README.md.
 #
-#   docker compose --env-file /opt/miranda/.env -f deploy/compose.yaml up -d --build
+# The server runs its own copy, /opt/miranda/compose.yaml, with the image deploy.sh builds:
+#   docker compose --env-file /opt/miranda/.env -f /opt/miranda/compose.yaml up -d
 name: miranda
 
 services:
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
     image: miranda-app:latest
+    pull_policy: never
     restart: unless-stopped
     env_file: ${MIRANDA_ENV:-/opt/miranda/.env}
     environment:

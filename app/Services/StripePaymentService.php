@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Interfaces\PaymentService;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\StripeClient;
 use Stripe\Charge;
@@ -39,8 +40,10 @@ class StripePaymentService implements PaymentService
             ]);
 
             return true;
-        } catch (Exception $e) {
-            toastify()->error('Payment failed! ' . $e, ['position' => 'center']);
+        } catch (\Throwable $e) {
+            // The details go to the log only: they can carry API internals
+            Log::warning('Stripe payment failed: '.$e->getMessage());
+            toastify()->error('Payment failed!', ['position' => 'center']);
 
             return false;
         }

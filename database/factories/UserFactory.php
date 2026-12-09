@@ -54,7 +54,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'name' => 'test2',
-            'email' => 'julli123@hotmail.es'
+            'email' => 'julian@example.com'
         ]);
     }
 

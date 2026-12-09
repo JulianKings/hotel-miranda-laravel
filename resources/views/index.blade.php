@@ -54,7 +54,6 @@
 
     <main class="index">
         <form class="index__calendar" method="get" action="{{ route('hotel.rooms') }}">
-            @csrf
             @method('get')
 
 
