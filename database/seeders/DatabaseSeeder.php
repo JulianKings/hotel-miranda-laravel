@@ -9,6 +9,7 @@ use App\Models\Contact;
 use App\Models\Booking;
 use App\Models\RoomAmenity;
 use App\Models\Admin;
+use App\Support\DemoBookings;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -39,10 +40,11 @@ class DatabaseSeeder extends Seeder
             ]);
         endforeach;
 
+        $guests = collect(DemoBookings::GUESTS)
+            ->map(fn (array $guest) => User::factory()->create(['name' => $guest[0], 'email' => $guest[1]])->id);
+
         Room::factory(50)->has(Booking::factory()->count(fake()->numberBetween(5, 15))
-            ->state(function (array $attributes, Room $room) {
-                return ['check_out' => ($room->status == 'booked') ? fake()->dateTimeBetween(now(), '+5 months') : fake()->dateTimeBetween()];
-            })
+            ->state(fn () => ['client_id' => $guests->random()])
         )->create();
 
     }
