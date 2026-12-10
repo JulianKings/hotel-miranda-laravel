@@ -12,6 +12,7 @@
         "fakerphp/faker": "^1.23",
         "guzzlehttp/guzzle": "^7.0",
         "laravel/framework": "^13.0",
+        "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.2",
         "redot/laravel-toastify": "^1.0",
         "stripe/stripe-php": "^16.1"
